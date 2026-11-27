@@ -1,39 +1,23 @@
-# End-to-End-Pipeline
-*To understand how raw business data is collected, processed, transformed, and prepared for analysis.*
+# Python & SQL - End-to-End Data Pipeline
+
+> *An end-to-end data engineering pipeline that automates data ingestion from Google Drive via **Python** and transforms raw operational files into an analytics-ready **PostgreSQL** data warehouse using **SQL** and the **Medallion Architecture**.*
+
+---
 
 ### I. Overview
 
-An end-to-end data project that explores the complete data workflow, from collecting raw business data to transforming it into structured, analysis-ready datasets for business reporting.
+### Objective
+* **Context:** Distribution business operations generate fragmented data across multiple CSV and Excel files stored on cloud drives. Manual consolidation slows down reporting and introduces data inconsistencies.
+* **Key Objectives:**
+  * Automate raw file extraction from Google Drive using Python and Google Service Account authentication.
+  * Ingest, parse, and load multi-format files (`.csv`, `.xlsx`) into a centralized PostgreSQL database.
+  * Clean, standardize, and validate datasets using modular SQL transformations.
+  * Design a scalable **Medallion Architecture** (Bronze, Silver, Gold) with Star Schema views (`dim`, `fact`, `mart`) ready for BI reporting.
+* **Project Outcome:** A reproducible, end-to-end ETL/ELT pipeline that turns raw operational files into validated, analysis-ready data marts.
 
-**Key Objectives**
-- Collect data from Google Drive using Python and Google Service Account authentication.
-- Process and integrate multiple CSV and XLSX files.
-- Clean, transform, and validate data using SQL.
-- Build a structured data warehouse following the Medallion Architecture (Bronze, Silver, Gold).
-- Prepare data for business analysis and reporting.
+### Data & Business Domains
 
-**Processing Workflow**
-![Data Workflow](workflow.png)
-
-**Project Architecture** 
-
-The project follows the Medallion Architecture to organize data processing into three layers:
-
-- **Bronze:** Stores raw data ingested from multiple sources.
-- **Silver:** Cleans, standardizes, and transforms raw data using SQL, with data quality checks.
-- **Gold:** Builds analytical data models using SQL Views, including Dimension, Fact, and Mart views to support business analysis and reporting.
-
-Python handles data ingestion, while SQL is used for data transformation, validation, and data warehouse development.
-
-### II. Data Overview
-
-**Data Sources**
-
-The project works with 10 source files in CSV and XLSX formats, collected from Google Drive. These files contain business data related to the operations of a distribution company.
-
-**Data Domains**
-
-The source data covers multiple business domains:
+* **Data Source:** **10 raw source files** (`.csv` and `.xlsx`) retrieved from Google Drive, covering core distribution operations across **9 business domains**:
 
 | Data Domain | Description |
 |---|---|
@@ -47,14 +31,8 @@ The source data covers multiple business domains:
 | Promotion | Promotional program information |
 | Returns | Product return transactions |
 
-**Data Characteristics**
 
-- **Multiple Data Sources:** Data is distributed across different CSV and Excel files.
-- **Different Data Structures:** Includes transactional data, master data, and planning data.
-- **Relational Data:** Business entities are connected through common identifiers such as customer, product, distributor, and employee IDs.
-- **Data Quality Challenges:** Requires handling missing values, inconsistent records, and data standardization before analysis.
-
-### III. Tech Stack
+### Tech Stack
 
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white)
@@ -73,74 +51,66 @@ The source data covers multiple business domains:
 | Visual Studio Code | Development environment |
 | Git & GitHub | Version control and project management |
 
-### IV. Project Structure
+---
 
+### II. Pipeline Architecture & Repository Structure
+
+### Processing Workflow & Medallion Layers
+![Data Workflow](workflow.png)
+
+1. **🥉 Bronze Layer (`raw`):** Ingests raw data as-is from Google Drive CSV/XLSX files into PostgreSQL staging tables via Python loaders.
+2. **🥈 Silver Layer (`stg`):** Cleans, standardizes data types, resolves anomalies, and runs automated SQL data quality tests (`test_after_transform.sql`).
+3. **🥇 Gold Layer (`gold`):** Models business-ready SQL views organized into **Dimensions (`dim`)**, **Facts (`fact`)**, and **Analytical Marts (`mart`)** for downstream BI tools.
+
+### Project Structure
 ```text
 Structure/
 │
 ├── 01_ingestion/
-│   ├── connectors/       # Google Drive connection
-│   ├── loaders/          # Data loading scripts
+│   ├── connectors/       # Google Drive API & Service Account authentication
+│   ├── loaders/          # Python scripts to extract & load CSV/XLSX to PostgreSQL
 │   └── utils/            # File parsing and database utilities
 │
 ├── 02_sql_analytics/
 │   ├── raw/              # Bronze layer SQL scripts
 │   ├── stg/              # Silver layer SQL scripts and data quality tests
 │   └── gold/
-│       ├── dim/          # Dimension views
-│       ├── fact/         # Fact views
-│       └── mart/         # Analytical mart views
+│       ├── dim/          # Dimension views (Customer, Product, Territory, etc.)
+│       ├── fact/         # Fact views (Sales, Targets, Returns, etc.)
+│       └── mart/         # Aggregated analytical marts for BI reporting
 │
 └── .gitignore
 ```
-### V. Setup & Execution
 
-**Step 1: Clone the Repository**
+---
 
+### III. Setup & Execution
+
+### 1️⃣ Clone & Set Up Environment
 ```bash
 git clone <repository-url>
-cd End-to-end-pineline
-```
+cd End-to-End-Pipeline
 
-**Step 2: Set Up the Python Environment**
-
-```bash
-# Create a virtual environment
+# Create and activate virtual environment (Windows)
 python -m venv venv
-
-# Activate the environment (Windows)
 venv\Scripts\activate
+
+# Install dependencies
+pip install -r requirements.txt
 ```
 
-Install the required Python libraries before running the ingestion scripts.
+### 2️⃣ Configure Credentials
+* **Google Drive API:** Enable the Drive API in Google Cloud Console, generate a Service Account JSON key, place it in `credentials/`, and share the target Google Drive folder with the service account email.
+* **PostgreSQL:** Create a local/cloud PostgreSQL database and configure your database credentials (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`) inside a `.env` file.
 
-**Step 3: Configure Connections**
+### 3️⃣ Run the Pipeline
+1. **Ingest Raw Data (Python):** Run the loader scripts inside `01_ingestion/loaders/` to fetch files from Google Drive and populate raw tables.
+2. **Build Bronze & Silver Layers (SQL):** Execute scripts in `02_sql_analytics/raw/` followed by `02_sql_analytics/stg/`.
+3. **Validate Data Quality (SQL):** Run `test_after_transform.sql` to verify row counts, null constraints, and referential integrity (see `data_issues.md` for logged anomalies).
+4. **Build Gold Data Marts (SQL):** Execute views inside `02_sql_analytics/gold/` (`dim` → `fact` → `mart`) to expose clean analytical tables.
 
-***Google Drive API***
-- Set up Google Service Account authentication.
-- Place the service account credentials in the `credentials/` directory.
-- Grant the service account access to the source data folder on Google Drive.
+---
 
-***PostgreSQL***
-- Create a PostgreSQL database.
-- Configure database connection parameters in the `.env` file.
+### IV. Conclusion
 
-**Step 4: Execute the Data Workflow**
-
-*Step 4.1 – Data Ingestion*
-- Run individual Python loader scripts in `01_ingestion/loaders/` to retrieve source files from Google Drive and load raw data into PostgreSQL.
-
-*Step 4.2 – Data Transformation*
-- Execute SQL scripts in `02_sql_analytics/raw/` to prepare the Bronze layer.
-- Run SQL scripts in `02_sql_analytics/stg/` to create and transform Silver datasets.
-
-*Step 4.3 – Data Quality Validation*
-- Execute `test_after_transform.sql` to validate the transformed datasets.
-- Refer to `data_issues.md` for documented data quality issues.
-
-*Step 4.4 – Analytical Data Modeling*
-- Execute SQL scripts in `02_sql_analytics/gold/` to create Dimension, Fact, and Mart views for business analysis and reporting.
-
-### VI. Conclusion
-
-This project demonstrates an end-to-end data preparation workflow, from raw data ingestion to analytical data modeling. Through this project, I gained hands-on experience in using Python and SQL to process, validate, and organize business data into structured datasets ready for analysis and reporting.
+This project demonstrates a complete, production-style **ETL/ELT data engineering workflow**—bridging automated Python API ingestion with structured SQL data warehousing. By implementing the **Medallion Architecture** alongside explicit data quality testing, the pipeline ensures reliable, single-source-of-truth datasets ready for business intelligence and executive reporting.
